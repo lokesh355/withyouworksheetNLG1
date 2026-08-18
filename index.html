@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLG EDUCATIONS - Multi-Language Worksheet Generator</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700;900&family=Noto+Sans+Devanagari:wght@400;700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', 'Noto Sans Kannada', 'Noto Sans Devanagari', sans-serif; }
+        
+        @media print {
+            .no-print { display: none !important; }
+            .print-area { display: block !important; width: 210mm; min-height: 297mm; padding: 12mm; margin: 0; box-shadow: none !important; }
+            body { background: white; }
+            @page { size: A4; margin: 0; }
+        }
+
+        .worksheet-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 15mm;
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .dotted-trace {
+            color: #f1f5f9;
+            -webkit-text-stroke: 1.5px #cbd5e1;
+            font-size: 2.5rem;
+            letter-spacing: 3px;
+        }
+
+        .writing-line {
+            border-bottom: 1px dashed #94a3b8;
+            height: 32px;
+            margin-top: 4px;
+            width: 100%;
+        }
+
+        .lang-card { transition: all 0.3s ease; cursor: pointer; }
+        .lang-card:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const KAGUNITHA_SIGNS = ["", "ಾ", "ಿ", "ೀ", "ು", "ೂ", "ೃ", "ೆ", "ೇ", "ೈ", "ೊ", "ೋ", "ೌ", "ಂ", "ಃ"];
+        const BARAHKHADI_SIGNS = ["", "ा", "ि", "ी", "ु", "ू", "ृ", "े", "ै", "ो", "ौ", "ं", "ः"];
+
+        const DATA = {
+            KANNADA: {
+                primary: {
+                    letters: ["ಅ", "ಆ", "ಇ", "ಈ", "ಉ", "ಊ", "ಋ", "ಎ", "ಏ", "ಐ", "ಒ", "ಓ", "ಔ", "ಅಂ", "ಅಃ"],
+                    words: ["ಆನೆ", "ಅಮ್ಮ", "ಇಲಿ", "ಈಗ", "ಉದ", "ಎಲೆ", "ಕಮಲ", "ನಮನ", "ಸರಳ"],
+                    numbers: ["೧", "೨", "೩", "೪", "೫", "೬", "೭", "೮", "೯", "೧೦"]
+                },
+                middle: {
+                    grammar: ["ವಿಭಕ್ತಿ ಪ್ರತ್ಯಯಗಳು", "ಸಂಧಿಗಳು", "ಸಮಾಸಗಳು", "ಲಿಂಗಗಳು", "ವಚನಗಳು"],
+                    stories: [{
+                        title: "ಪ್ರಾಮಾಣಿಕ ಕಟ್ಟಿಗೆಯವ",
+                        text: "ಒಬ್ಬ ಬಡ ಕಟ್ಟಿಗೆಯವನು ಕಾಡಿನಲ್ಲಿ ಮರ ಕತ್ತರಿಸುತ್ತಿದ್ದಾಗ ಕೊಡಲಿ ನದಿಗೆ ಬಿದ್ದಿತು...",
+                        questions: ["ಕಟ್ಟಿಗೆಯವನು ಎಲ್ಲಿಗೆ ಹೋದನು?", "ದೇವತೆ ಅವನಿಗೆ ಯಾವ ಕೊಡಲಿ ನೀಡಿದಳು?", "ಈ ಕಥೆಯ ನೀತಿ ಏನು?"]
+                    }]
+                }
+            },
+            ENGLISH: {
+                primary: {
+                    letters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
+                    words: ["Apple", "Ball", "Cat", "Dog", "Elephant", "Fish", "Goat", "House"],
+                    numbers: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+                },
+                middle: {
+                    grammar: ["Nouns", "Verbs", "Adjectives", "Pronouns", "Prepositions"],
+                    stories: [{
+                        title: "The Thirsty Crow",
+                        text: "A crow was very thirsty. He found a pitcher with very little water at the bottom...",
+                        questions: ["What did the crow find?", "How did the water come up?", "What is the moral of the story?"]
+                    }]
+                },
+                high: {
+                    topics: ["Essay: Importance of Education", "Letter Writing: Formal", "Report: Annual Day Celebration"]
+                }
+            },
+            HINDI: {
+                primary: {
+                    letters: ["अ", "आ", "इ", "ई", "उ", "ऊ", "ऋ", "ए", "ऐ", "ओ", "औ", "अं", "अः"],
+                    words: ["आम", "इमली", "कमल", "घर", "बकरी", "मछली", "लड़का", "शहर"],
+                    numbers: ["१", "२", "३", "४", "५", "६", "७", "८", "९", "१०"]
+                },
+                middle: {
+                    grammar: ["संज्ञा (Noun)", "सर्वनाम (Pronoun)", "विशेषण (Adjective)", "लिंग", "वचन"],
+                    stories: [{
+                        title: "एकता में बल",
+                        text: "एक किसान के चार बेटे थे। वे हमेशा आपस में लड़ते रहते थे। किसान ने उन्हें लकड़ियों का गट्ठर दिया...",
+                        questions: ["किसान के कितने बेटे थे?", "बेटे आपस में क्या करते थे?", "लकड़ियों के गट्ठर से क्या सीख मिली?"]
+                    }]
+                }
+            }
+        };
+
+        function App() {
+            const [lang, setLang] = useState('KANNADA');
+            const [grade, setGrade] = useState('primary');
+            const [view, setView] = useState('dashboard');
+            const [content, setContent] = useState([]);
+            const [mode, setMode] = useState('');
+            const [title, setTitle] = useState('');
+
+            const loadContent = (type, data, customTitle) => {
+                setContent(data);
+                setTitle(customTitle);
+                setMode(type);
+                setView('preview');
+            };
+
+            const generateKagunitha = (char, type) => {
+                const signs = type === 'hindi' ? BARAHKHADI_SIGNS : KAGUNITHA_SIGNS;
+                const result = signs.map(s => char + s);
+                loadContent('letters', result, `${char} - ${type === 'hindi' ? 'Barahkhadi' : 'Kagunitha'}`);
+            };
+
+            const Dashboard = () => (
+                <div className="max-w-6xl mx-auto p-6">
+                    <header className="text-center mb-10">
+                        <h1 className="text-5xl font-black text-slate-900 mb-2">NLG <span className="text-blue-600">EDUCATIONS</span></h1>
+                        <p className="text-slate-500 font-medium italic">Empowering 1st to 10th Standard Students</p>
+                        
+                        <div className="flex justify-center gap-4 mt-8">
+                            {['KANNADA', 'ENGLISH', 'HINDI'].map(l => (
+                                <button 
+                                    key={l}
+                                    onClick={() => setLang(l)}
+                                    className={`px-8 py-3 rounded-2xl font-bold transition-all shadow-sm ${lang === l ? 'bg-blue-600 text-white scale-105' : 'bg-white text-slate-600 border'}`}
+                                >
+                                    {l}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex justify-center gap-2 mt-4 bg-slate-200 p-1 rounded-xl inline-flex">
+                            {['primary', 'middle', 'high'].map(g => (
+                                <button 
+                                    key={g}
+                                    onClick={() => setGrade(g)}
+                                    className={`px-6 py-2 rounded-lg text-sm font-bold capitalize transition-all ${grade === g ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}
+                                >
+                                    {g === 'primary' ? 'Class 1-4' : g === 'middle' ? 'Class 5-7' : 'Class 8-10'}
+                                </button>
+                            ))}
+                        </div>
+                    </header>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {/* Section: Letters/Alphabet */}
+                        {DATA[lang][grade]?.letters && (
+                            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                <h3 className="text-lg font-bold mb-4 flex items-center gap-2">🖍️ Writing Practice</h3>
+                                <div className="flex flex-wrap gap-2">
+                                    <button onClick={() => loadContent('letters', DATA[lang][grade].letters, 'Alphabet/Letters')} className="w-full bg-slate-50 hover:bg-slate-100 p-3 rounded-xl font-bold text-slate-700">Practice Letters</button>
+                                    <button onClick={() => loadContent('letters', DATA[lang][grade].numbers, 'Number Practice')} className="w-full bg-slate-50 hover:bg-slate-100 p-3 rounded-xl font-bold text-slate-700">Practice Numbers</button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Kagunitha / Barahkhadi */}
+                        {(lang === 'KANNADA' || lang === 'HINDI') && grade === 'primary' && (
+                            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                <h3 className="text-lg font-bold mb-4">🅰️ {lang === 'KANNADA' ? 'Kagunitha' : 'Barahkhadi'}</h3>
+                                <div className="grid grid-cols-5 gap-2">
+                                    {(lang === 'KANNADA' ? ["ಕ", "ಗ", "ಚ", "ಜ", "ಟ"] : ["क", "ग", "च", "ज", "ट"]).map(c => (
+                                        <button key={c} onClick={() => generateKagunitha(c, lang.toLowerCase())} className="h-10 bg-blue-50 text-blue-600 rounded-lg font-bold hover:bg-blue-600 hover:text-white transition-all">{c}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Words / Vocabulary */}
+                        {DATA[lang][grade]?.words && (
+                            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                <h3 className="text-lg font-bold mb-4">📖 Vocabulary</h3>
+                                <button onClick={() => loadContent('words', DATA[lang][grade].words, 'Word Bank')} className="w-full bg-green-50 text-green-700 p-3 rounded-xl font-bold hover:bg-green-600 hover:text-white transition-all">Common Words</button>
+                            </div>
+                        )}
+
+                        {/* Section: Grammar */}
+                        {DATA[lang][grade]?.grammar && (
+                            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                                <h3 className="text-lg font-bold mb-4">🔍 Grammar & Concepts</h3>
+                                <div className="space-y-2">
+                                    {DATA[lang][grade].grammar.map(item => (
+                                        <button key={item} onClick={() => loadContent('words', [item], item)} className="w-full text-left bg-slate-50 p-3 rounded-xl font-medium border border-slate-100">{item}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Section: Comprehension */}
+                        {DATA[lang][grade]?.stories && (
+                            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm md:col-span-2">
+                                <h3 className="text-lg font-bold mb-4">📝 Reading Comprehension</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {DATA[lang][grade].stories.map(s => (
+                                        <div key={s.title} className="p-4 bg-orange-50 rounded-2xl border border-orange-100">
+                                            <h4 className="font-bold mb-2">{s.title}</h4>
+                                            <button onClick={() => loadContent('story', s, s.title)} className="text-sm bg-orange-500 text-white px-4 py-2 rounded-lg font-bold">Generate Sheet</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        
+                        {/* Section: High School Topics */}
+                        {grade === 'high' && DATA[lang][grade]?.topics && (
+                            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm md:col-span-3">
+                                <h3 className="text-lg font-bold mb-4">🎓 High School (8-10th) Focus</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {DATA[lang][grade].topics.map(t => (
+                                        <button key={t} onClick={() => loadContent('words', [t], 'Assignment')} className="bg-indigo-50 text-indigo-700 p-4 rounded-2xl font-bold border border-indigo-100 text-left">{t}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+
+            const Preview = () => (
+                <div className="flex flex-col items-center bg-slate-100 min-h-screen">
+                    <div className="no-print sticky top-0 w-full bg-white/80 backdrop-blur-md border-b p-4 flex justify-center gap-4 z-50">
+                        <button onClick={() => setView('dashboard')} className="bg-slate-800 text-white px-6 py-2 rounded-xl font-bold">Back to Dashboard</button>
+                        <button onClick={() => window.print()} className="bg-blue-600 text-white px-10 py-2 rounded-xl font-bold shadow-lg">Print / Save PDF</button>
+                    </div>
+
+                    <div className="worksheet-page print-area">
+                        {/* Branding Header */}
+                        <div className="border-[3px] border-slate-900 p-6 mb-8">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h2 className="text-4xl font-black tracking-tighter">NLG EDUCATIONS</h2>
+                                    <p className="text-xs font-bold text-slate-500 mt-1 uppercase tracking-widest">Quality Learning Resources • Class 1-10</p>
+                                </div>
+                                <div className="text-right text-sm font-bold">
+                                    <p>Language: {lang}</p>
+                                    <p>Grade: {grade.toUpperCase()}</p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-y-4 text-xs font-bold border-t-2 pt-4 mt-4 border-slate-100">
+                                <span>Student Name: ________________________________</span>
+                                <span>Date: ________________________</span>
+                                <span>Roll Number: _________________________________</span>
+                                <span>Topic: {title}</span>
+                            </div>
+                        </div>
+
+                        {/* Logic based on content type */}
+                        {(mode === 'letters' || mode === 'words') && (
+                            <div className="space-y-4">
+                                {content.map((item, i) => (
+                                    <div key={i} className="flex items-center gap-8 py-2">
+                                        <div className={`font-bold w-20 text-slate-800 ${lang === 'KANNADA' || lang === 'HINDI' ? 'text-4xl' : 'text-3xl'}`}>
+                                            {item}
+                                        </div>
+                                        <div className="dotted-trace w-32 text-center">{item}</div>
+                                        <div className="flex-1 space-y-4">
+                                            <div className="writing-line"></div>
+                                            <div className="writing-line"></div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {mode === 'story' && (
+                            <div>
+                                <h3 className="text-2xl font-black text-center underline mb-6">{content.title}</h3>
+                                <div className="bg-slate-50 p-6 border rounded-xl text-lg leading-[2.2] mb-8 text-slate-700 italic">
+                                    {content.text}
+                                </div>
+                                <div className="space-y-8">
+                                    <h4 className="text-lg font-bold border-b-2 border-slate-100 pb-2">Answer the following questions:</h4>
+                                    {content.questions.map((q, i) => (
+                                        <div key={i} className="space-y-4">
+                                            <p className="font-bold">{i+1}. {q}</p>
+                                            <div className="writing-line"></div>
+                                            <div className="writing-line"></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* High School Assignment Layout */}
+                        {grade === 'high' && mode === 'words' && content.length === 1 && (
+                            <div className="space-y-6">
+                                <h3 className="text-2xl font-black border-b-4 border-slate-900 inline-block mb-4">{content[0]}</h3>
+                                <p className="text-slate-600 font-medium">Please write your detailed response in the space provided below. Focus on clarity, grammar, and structure.</p>
+                                {[...Array(15)].map((_, i) => (
+                                    <div key={i} className="writing-line !h-10"></div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="absolute bottom-6 left-10 right-10 text-center text-[10px] text-slate-400 font-bold border-t pt-4">
+                            NLG EDUCATIONS - PREPARED FOR STUDENT EXCELLENCE • WWW.NLGEDUCATIONS.COM
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return view === 'dashboard' ? <Dashboard /> : <Preview />;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
